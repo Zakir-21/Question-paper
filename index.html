@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>মডেল টেস্ট - অনলাইন MCQ পরীক্ষা</title>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: 'Hind Siliguri', sans-serif; background-color: #f1f5f9; color: #0f172a; }
+    .opt-btn:disabled { cursor: not-allowed; }
+  </style>
+</head>
+<body class="min-h-screen pb-16">
+
+  <!-- STEP 1: STUDENT ENTRY SCREEN (নাম ও রোল এন্ট্রি স্ক্রিন) -->
+  <div id="entry-screen" class="min-h-screen flex items-center justify-center p-4 bg-slate-100">
+    <div class="bg-white max-w-md w-full rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
+      <div class="bg-slate-900 text-white px-6 py-5 text-center">
+        <h1 class="text-xl sm:text-2xl font-bold text-emerald-400">Locus</h1>
+        <p class="text-sm text-slate-300 mt-1">মডেল টেস্ট • রসায়ন</p>
+        <div class="mt-2 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-800 text-xs text-amber-300 font-semibold">
+          <span>শ্রেণি: নবম/দশম</span>
+          <span>•</span>
+          <span>মোট প্রশ্ন: 27 টি</span>
+        </div>
+      </div>
+
+      <form onsubmit="startExam(event)" class="p-6 sm:p-7 space-y-5">
+        <div class="bg-amber-50 border border-amber-200 rounded-xl p-3.5 text-xs text-amber-900 font-medium leading-relaxed">
+          ⚠️ <strong>নির্দেশনা:</strong> পরীক্ষায় অংশগ্রহণের জন্য নিচে আপনার পূর্ণ নাম ও রোল নম্বর সঠিকভাবে লিখুন। <strong>Next</strong> বাটনে ক্লিক করার সাথে সাথে পরীক্ষার সময় গণনা শুরু হবে।
+        </div>
+
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-1.5">পরীক্ষার্থীর নাম <span class="text-rose-500">*</span></label>
+          <input type="text" id="student-name" required placeholder="আপনার পূর্ণ নাম লিখুন"
+            class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-slate-900 font-medium" />
+        </div>
+
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-1.5">রোল নম্বর <span class="text-rose-500">*</span></label>
+          <input type="text" id="student-roll" required placeholder="আপনার রোল নম্বর লিখুন"
+            class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-slate-900 font-medium" />
+        </div>
+
+        <button type="submit" class="w-full py-3.5 px-6 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-base shadow-lg shadow-emerald-600/20 transition flex items-center justify-center gap-2 cursor-pointer">
+          <span>Next (প্রশ্নপত্র ওপেন করুন)</span>
+          <span>→</span>
+        </button>
+      </form>
+      <div class="px-6 pb-6 border-t border-slate-100 pt-4">
+        <h2 class="font-bold text-slate-800 text-sm mb-2">ইউনিক কোড চেক</h2>
+        <p class="text-xs text-slate-500 mb-2">পরীক্ষা শেষে পাওয়া ইউনিক কোড লিখে ফলাফল ও উত্তরপত্র রিভিউ দেখুন।</p>
+        <div class="flex gap-2"><input id="lookup-unique-code" type="text" placeholder="ইউনিক কোড লিখুন" class="min-w-0 flex-1 px-3 py-2 rounded-lg border border-slate-300 text-sm"><button type="button" onclick="checkUniqueCode()" class="px-4 py-2 rounded-lg bg-slate-900 text-white text-sm font-bold">চেক</button></div>
+        <div id="lookup-result" class="hidden mt-3"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 2: MAIN EXAM SCREEN (প্রশ্নপত্র স্ক্রিন - শুরুতে লুকানো থাকবে) -->
+  <div id="exam-screen" class="hidden">
+    <!-- Sticky Header & Timer -->
+    <header class="sticky top-0 z-30 bg-slate-900 text-white shadow-lg border-b border-slate-800">
+      <div class="max-w-4xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold text-emerald-400 leading-tight">Locus • মডেল টেস্ট</h1>
+          <p id="header-student-info" class="text-xs text-slate-300 mt-0.5"></p>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="bg-slate-800 px-3.5 py-1.5 rounded-xl border border-slate-700 text-center">
+            <span class="text-[10px] uppercase tracking-wider text-slate-400 block">অবশিষ্ট সময়</span>
+            <span id="timer-display" class="text-base sm:text-lg font-bold font-mono text-amber-400">--:--</span>
+          </div>
+          <div class="bg-slate-800 px-3.5 py-1.5 rounded-xl border border-slate-700 text-center">
+            <span class="text-[10px] uppercase tracking-wider text-slate-400 block">উত্তর দিয়েছেন</span>
+            <span id="answered-display" class="text-base sm:text-lg font-bold text-sky-400">০ / 27</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Instructions -->
+    <div class="max-w-4xl mx-auto px-4 mt-5">
+      <div class="bg-blue-50 border border-blue-200 text-blue-900 rounded-xl px-4 py-3 text-xs sm:text-sm font-medium flex items-center justify-between gap-2">
+        <span>ℹ️ প্রতিটি প্রশ্নের পছন্দের অপশনে ক্লিক করুন। সাবমিট করার আগে উত্তর পরিবর্তন করতে পারবেন।</span>
+        <span class="shrink-0 font-bold">মোট প্রশ্ন: 27 টি</span>
+      </div>
+    </div>
+
+    <!-- Questions Container -->
+    <main id="quiz-container" class="max-w-4xl mx-auto px-4 mt-5 space-y-4"></main>
+
+    <!-- Submit Button -->
+    <div class="max-w-4xl mx-auto px-4 mt-8 mb-10 text-center">
+      <button id="submit-exam-btn" onclick="finishExam('পরীক্ষা সফলভাবে সাবমিট হয়েছে!')" class="px-9 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-base shadow-lg transition cursor-pointer">সাবমিট করুন</button>
+      <section id="vdf-result-panel" class="hidden mt-6 bg-white border border-slate-200 rounded-2xl p-6 shadow-lg">
+        <h2 class="text-xl font-bold text-slate-900">পরীক্ষা জমা হয়েছে</h2><p class="text-sm text-slate-600 mt-1">সম্পূর্ণ উত্তরপত্র VDF-10 ছবিতে সংরক্ষিত। Auto Mode প্রয়োজনমতো একাধিক JPG ছবি তৈরি করবে।</p>
+        <div id="result-vdf" class="flex justify-center my-5"></div><p class="text-xs text-slate-500">ইউনিক কোড: <strong id="generated-unique-code" class="font-mono text-slate-900"></strong></p>
+        <p id="vdf-download-status" class="text-xs text-emerald-700 mt-2">VDF-10 ছবি তৈরি হচ্ছে...</p><button type="button" onclick="downloadResultVdf()" class="mt-4 px-5 py-2.5 rounded-xl bg-blue-600 text-white font-bold text-sm">VDF-10 ছবিগুলো আবার ডাউনলোড করুন</button>
+      </section>
+    </div>
+  </div>
+
+  <!-- ফলাফল VDF-10 visual data images-এ সংরক্ষিত হবে। -->
+  <script>
+    const VDF10={MAGIC:[86,68,70,49,48,65,48,49],M:3,HEADER:76};
+    function vdfWriteU32(a,o,n){a[o]=(n>>>24)&255;a[o+1]=(n>>>16)&255;a[o+2]=(n>>>8)&255;a[o+3]=n&255;}
+    async function vdfHash(bytes){return new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));}
+    const questions = [{"id":"custom-1796546882892-0","subject":"রসায়ন","type":"MCQ","sectionName":"বহুনির্বাচনি","difficulty":"মধ্যম","source":"নিজস্ব প্রশ্ন","marks":1,"stem":"’স্লাইড শো' থেকে এডিট উইন্ডোতে ফিরে যেতে হলে জনাব হামিদাকে নিচের কোন বাটনে ক্লিক করতে হবে?","options":["Esc","Home","End","Backspace"],"correctIndex":0,"image":""},{"id":"custom-1796546882892-1","subject":"রসায়ন","type":"MCQ","sectionName":"বহুনির্বাচনি","difficulty":"মধ্যম","source":"নিজস্ব প্রশ্ন","marks":1,"stem":"উপরোক্ত উদ্দেশ্য সাধনের জন্য জনাব হামিদা বেগম- i. ভিউ মেনুর স্লাইড শোতে ক্লিক করতে পারেন ii. ফাংশন কী এর F5 বাটনে ক্লিক করতে পারেন iii. স্ট্যাটাস বারের স্লাইড শো অপশনে ক্লিক করতে পারেন নিচের কোনটি সঠিক?","options":["i ও ii","i ও iii","ii ও iii","i, ii ও iii"],"correctIndex":3,"image":""},{"id":"custom-1796546882892-2","subject":"রসায়ন","type":"MCQ","sectionName":"বহুনির্বাচনি","difficulty":"মধ্যম","source":"নিজস্ব প্রশ্ন","marks":1,"stem":"ডকুমেন্টে ছবি সংযোজনের জন্য রিবনের কোন ট্যাবটি ব্যবহার করা হয়?","options":["Review","View","Insert","Home"],"correctIndex":2,"image":""},{"id":"custom-1796546882892-3","subject":"রসায়ন","type":"MCQ","sectionName":"বহুনির্বাচনি","difficulty":"মধ্যম","source":"নিজস্ব প্রশ্ন","marks":1,"stem":"আইসিটির সাথে সম্পর্ক যুক্ত চাকুরি কোনটি?","options":["জিয়োফিজিক্‌স","সিভিল ইঞ্জিনিয়ারিং","আর্টিফিশিয়াল ইন্টিলিজেন্ট","নিউক্লিয়ার ইঞ্জিনিয়ারিং"],"correctIndex":2,"image":""},{"id":"custom-1796546882892-4","subject":"রসায়ন","type":"MCQ","sectionName":"বহুনির্বাচনি","difficulty":"মধ্যম","source":"নিজস্ব প্রশ্ন","marks":1,"stem":"স্মার্ট ই-বুকে থাকে? i. অডিও ii. ভিডিও iii. এনিমেশন নিচের কোনটি সঠিক?","options":["i ও ii","i ও iii","ii ও iii","i, ii ও iii"],"correctIndex":3,"image":""},{"id":"custom-1796546882892-5","subject":"রসায়ন","type":"MCQ","sectionName":"বহুনির্বাচনি","difficulty":"মধ্যম","source":"নিজস্ব প্রশ্ন","marks":1,"stem":"নিচের কোনটি ডিজিটাল কনটেন্ট?","options":["ছবি","হার্ড কপি","ডিঙ্ক","পেনড্রাইভ"],"correctIndex":0,"image":""},{"id":"custom-1796546882892-6","subject":"রসায়ন","type":"MCQ","sectionName":"বহুনির্বাচনি","difficulty":"মধ্যম","source":"নিজস্ব প্রশ্ন","marks":1,"stem":"নিচের কোনটি এন্টি ভাইরাস?","options":["Vienna","CIH","Trojan horse","AVG"],"correctIndex":3,"image":""},{"id":"custom-1796546882892-7","subject":"রসায়ন","type":"MCQ","sectionName":"বহুনির্বাচনি","difficulty":"মধ্যম","source":"নিজস্ব প্রশ্ন","marks":1,"stem":"VIRUS এর পূর্ণরূপ কী?","options":["Vital information & Resources unity selection","Vital information & Resources upon sell","Vital information & Resources under siege","Vital information & Resources under services"],"correctIndex":2,"image":""},{"id":"custom-1796546882892-8","subject":"রসায়ন","type":"MCQ","sectionName":"বহুনির্বাচনি","difficulty":"মধ্যম","source":"নিজস্ব প্রশ্ন","marks":1,"stem":"ই-কমার্স এর সাথে সম্পর্ক যুক্ত শব্দ হলো— i. ক্রেডিট কার্ড ii. ডেবিট কার্ড iii. মোবাইল ব্যাংকিং নিচের কোনটি সঠিক?","options":["i ও ii","i ও iii","ii ও iii","i, ii ও iii"],"correctIndex":3,"image":""},{"id":"custom-1796546882892-9","subject":"রসায়ন","type":"MCQ","sectionName":"বহুনির্বাচনি","difficulty":"মধ্যম","source":"নিজস্ব প্রশ্ন","marks":1,"stem":"HTTP এর পূর্ণরূপ কী?","options":["Hyper Text Terminate protocol","Hyper text Transfer protocol","Hyper thought markup language","Hyper Text Type program"],"correctIndex":1,"image":""},{"id":"custom-1796546882892-10","subject":"রসায়ন","type":"MCQ","sectionName":"বহুনির্বাচনি","difficulty":"মধ্যম","source":"নিজস্ব প্রশ্ন","marks":1,"stem":"বেতার যন্ত্রের আবিষ্কারক কে?","options":["গুগলিয়েলমো মার্কনি","রেমন্ড স্যামুয়েল টমলিনসন","চার্লস ব্যাবেজ","অ্যাডা লাভলেস"],"correctIndex":0,"image":""},{"id":"custom-1796546882892-11","subject":"রসায়ন","type":"MCQ","sectionName":"বহুনির্বাচনি","difficulty":"মধ্যম","source":"নিজস্ব প্রশ্ন","marks":1,"stem":"কম্পিউটার এবং ইন্টারনেট ব্যবহার করে কিছু সংখ্যক শিক্ষার্থীর মধ্যে হয়তো কেউ— i. গেম খেলছে ii. সামাজিক যোগাযোগ সাইটে সময় নষ্ট করছে iii. কম্পিউটার প্রোগ্রামিং শিখছে নিচের কোনটি সঠিক?","options":["i ও ii","i ও iii","ii ও ii","i, ii ও iii"],"correctIndex":3,"image":""},{"id":"custom-1796546882892-12","subject":"রসায়ন","type":"MCQ","sectionName":"বহুনির্বাচনি","difficulty":"মধ্যম","source":"নিজস্ব প্রশ্ন","marks":1,"stem":"ইন্টারনেট ব্যবহার করে শিক্ষাদানকে কী বলে?","options":["ডিস্টেন্টস লার্নিং","ই-লার্নিং","রিমোট লার্নিং","ডিজিটাল লার্নিং"],"correctIndex":1,"image":""},{"id":"custom-1796546882892-13","subject":"রসায়ন","type":"MCQ","sectionName":"বহুনির্বাচনি","difficulty":"মধ্যম","source":"নিজস্ব প্রশ্ন","marks":1,"stem":"তথ্য অধিকার আইনের কত ধারায় ২০টি বিষয়কে এই আইনের আওতামুক্ত রাখা হয়েছে?","options":["৫ম ধারায়","৬ষ্ট ধারায়","৭ম ধারায়","৮‍ম ধারায়"],"correctIndex":2,"image":""},{"id":"custom-1796546882892-14","subject":"রসায়ন","type":"MCQ","sectionName":"বহুনির্বাচনি","difficulty":"মধ্যম","source":"নিজস্ব প্রশ্ন","marks":1,"stem":"কোন সফটওয়্যার ইনস্টল করতে বিশেষ দক্ষতার প্রয়োজন হয়?","options":["কাস্টমাইজ সফটওয়্যার","প্যাকেজ সফটওয়্যার","গ্রুপ সফটওয়্যার","অপারেটিং সিস্টেম সফটওয়্যার"],"correctIndex":3,"image":""},{"id":"custom-1796546882892-15","subject":"রসায়ন","type":"MCQ","sectionName":"বহুনির্বাচনি","difficulty":"মধ্যম","source":"নিজস্ব প্রশ্ন","marks":1,"stem":"ওয়েব সাইটে প্রবেশ করার জন্য অবশ্যই কোনটির প্রয়োজন?","options":["ডেস্কটপ পিসি","ট্যাবলেট পিসি","স্মার্ট ফোন","ইন্টারনেট সংযোগ"],"correctIndex":3,"image":""},{"id":"custom-1796546882892-16","subject":"রসায়ন","type":"MCQ","sectionName":"বহুনির্বাচনি","difficulty":"মধ্যম","source":"নিজস্ব প্রশ্ন","marks":1,"stem":"টেম্পোরারি ফাইল বেশি হলে কী ঘটে?","options":["কম্পিউটার স্লো হয়ে যায়","কম্পিউটারের গতি বেড়ে যায়","এন্টিভাইরাস কাজ করে না","ইন্টারনেটে প্রবেশ করা যায় না"],"correctIndex":0,"image":""},{"id":"custom-1796546882892-17","subject":"রসায়ন","type":"MCQ","sectionName":"বহুনির্বাচনি","difficulty":"মধ্যম","source":"নিজস্ব প্রশ্ন","marks":1,"stem":"অ্যানিমেশনের সাথে সম্পর্ক রয়েছে— i. অডিও ii. ভিডিও iii. টেক্সট নিচের কোনটি সঠিক?","options":["i ও ii","i ও iii","ii ও iii","i, ii ও iii"],"correctIndex":3,"image":""},{"id":"custom-1796546882892-18","subject":"রসায়ন","type":"MCQ","sectionName":"বহুনির্বাচনি","difficulty":"মধ্যম","source":"নিজস্ব প্রশ্ন","marks":1,"stem":"ডিজিটাল শব্দ দ্বারা কোনটি বোঝায়?","options":["নাম্বার","পরিমাপ","দশমিক","ভগ্নাংশ"],"correctIndex":0,"image":""},{"id":"custom-1796546882892-19","subject":"রসায়ন","type":"MCQ","sectionName":"বহুনির্বাচনি","difficulty":"মধ্যম","source":"নিজস্ব প্রশ্ন","marks":1,"stem":"মাল্টিমিডিয়ার মিডিয়াগুলো হলো— i. শব্দ ii. ছবি iii. বর্ণ নিচের কোনটি সঠিক?","options":["i ও ii","i ও iii","ii ও iii","i, ii ও iii"],"correctIndex":3,"image":""},{"id":"custom-1796546882892-20","subject":"রসায়ন","type":"MCQ","sectionName":"বহুনির্বাচনি","difficulty":"মধ্যম","source":"নিজস্ব প্রশ্ন","marks":1,"stem":"প্রোগ্রামিং ধারণার প্রবর্তক কে?","options":["চার্লস ব্যাবেজ","অ্যাডা লাভলেস","স্যামুয়েল টমলিনসন","জন বার্নার্স লি"],"correctIndex":1,"image":""},{"id":"custom-1796546882892-21","subject":"রসায়ন","type":"MCQ","sectionName":"বহুনির্বাচনি","difficulty":"মধ্যম","source":"নিজস্ব প্রশ্ন","marks":1,"stem":"কী বোর্ডের সহজ অ্যালফাবেট বিন্যাস কোনটি?","options":["qewrty","asdfg","zexvb","ghikl"],"correctIndex":1,"image":""},{"id":"custom-1796546882892-22","subject":"রসায়ন","type":"MCQ","sectionName":"বহুনির্বাচনি","difficulty":"মধ্যম","source":"নিজস্ব প্রশ্ন","marks":1,"stem":"নিচের কোনটি ই-বুক বান্ধব সুবিধা নয়?","options":["ই-বুক যে কোনো এডোবি সফটওয়্যারে পড়া যায় ।","ই-বুক সহজে স্থানান্তরযোগ্য","ই-বুক সহজে বিতরণ ও বিক্রয়যোগ্য","ই-বুকে সহজে তথ্য অনুসন্ধান সহজতর"],"correctIndex":0,"image":""},{"id":"custom-1796546882892-23","subject":"রসায়ন","type":"MCQ","sectionName":"বহুনির্বাচনি","difficulty":"মধ্যম","source":"নিজস্ব প্রশ্ন","marks":1,"stem":"পিসির বিকল্প হিসেবে কোন ডিভাইসটি ব্যবহার করা যায়?","options":["স্মার্ট টিভি","টেলিভিশন","প্রজেক্টর","স্মার্ট ফোন"],"correctIndex":3,"image":""},{"id":"custom-1796546882892-24","subject":"রসায়ন","type":"MCQ","sectionName":"বহুনির্বাচনি","difficulty":"মধ্যম","source":"নিজস্ব প্রশ্ন","marks":1,"stem":"নতুন স্লাইড যুক্ত করার জন্য কীবোর্ড কমান্ড কোনটি?","options":["Ctrl+M","Ctrl + N","Ctrl + O","Ctrl+P"],"correctIndex":0,"image":""},{"id":"custom-1796546882892-25","subject":"রসায়ন","type":"MCQ","sectionName":"বহুনির্বাচনি","difficulty":"মধ্যম","source":"নিজস্ব প্রশ্ন","marks":1,"stem":"www এর জনক কে?","options":["রেমন্ড স্যামুয়েল","'টিম বার্নাস লি'","স্টিভ জবস","জেমস ক্লার্ক"],"correctIndex":1,"image":""},{"id":"custom-1796546882892-26","subject":"রসায়ন","type":"MCQ","sectionName":"বহুনির্বাচনি","difficulty":"মধ্যম","source":"নিজস্ব প্রশ্ন","marks":1,"stem":"তথ্য অধিকার নিশ্চিত করার কী নামে একটি আইন চালু আছে?","options":["তথ্য অধিকার আইন-২০০৯","তথ্য অধিকার আইন-২০১০","তথ্য আইন-২০১১","তথ্য অধিকার আইন-২০১৩"],"correctIndex":0,"image":""}];
+    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwwdOZWczbY8q-nVaqYo7bIwGEkaymOCyuyw79xN7hT3nz6SEhlJFiHWL6eE9QZhN5Y/exec";
+    const EXAM_STORAGE_KEY = "locus_exam_results__________________";
+    const initialSeconds = 1500;
+    let remainingSeconds = 1500;
+    let timerInterval = null;
+    let examEnded = false;
+    let studentName = '';
+    let studentRoll = '';
+    const answeredMap = {};
+    const optLabels = ['ক', 'খ', 'গ', 'ঘ'];
+
+    const toBn = (n) => String(n).replace(/\d/g, d => ['০','১','২','৩','৪','৫','৬','৭','৮','৯'][d]);
+    const padBn = (n) => toBn(n < 10 ? '0' + n : n);
+
+    function formatTime(sec) {
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      if (h > 0) return padBn(h) + ':' + padBn(m) + ':' + padBn(s);
+      return padBn(m) + ':' + padBn(s);
+    }
+
+    function startExam(e) {
+      e.preventDefault();
+      studentName = document.getElementById('student-name').value.trim();
+      studentRoll = document.getElementById('student-roll').value.trim();
+
+      if (!studentName || !studentRoll) {
+        alert('দয়া করে নাম এবং রোল নম্বর লিখুন!');
+        return;
+      }
+
+      document.getElementById('entry-screen').classList.add('hidden');
+      document.getElementById('exam-screen').classList.remove('hidden');
+      document.getElementById('header-student-info').textContent = `নাম: ${studentName} | রোল: ${studentRoll} | সেট: ক`;
+
+      renderQuestions();
+      startTimer();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function updateHeaderStats() {
+      const answeredCount = Object.keys(answeredMap).length;
+      document.getElementById('answered-display').textContent = toBn(answeredCount) + ' / ' + toBn(questions.length);
+    }
+
+    function renderQuestions() {
+      const container = document.getElementById('quiz-container');
+      container.innerHTML = questions.map((q, qIdx) => `
+        <div id="q-card-${qIdx}" class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs transition">
+          <div class="flex items-start justify-between gap-2 mb-3">
+            <p class="font-bold text-base sm:text-lg text-slate-900">
+              <span class="text-emerald-700">${padBn(qIdx + 1)}।</span> ${q.stem}
+            </p>
+            <span id="q-badge-${qIdx}" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-500 shrink-0">অনির্বাচিত</span>
+          </div>
+          ${q.image ? `<div class="my-3"><img src="${q.image}" class="max-h-48 rounded-xl border border-slate-200 object-contain" /></div>` : ''}
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-3">
+            ${q.options.map((opt, optIdx) => `
+              <button type="button" id="opt-${qIdx}-${optIdx}" onclick="selectOption(${qIdx}, ${optIdx})"
+                class="opt-btn w-full text-left px-4 py-3 rounded-xl border-2 border-slate-200 hover:border-blue-400 hover:bg-slate-50 font-medium text-sm sm:text-base flex items-center gap-2.5 transition">
+                <span id="opt-circle-${qIdx}-${optIdx}" class="w-6 h-6 rounded-full border border-slate-400 flex items-center justify-center text-xs font-bold shrink-0">${optLabels[optIdx]}</span>
+                <span>${opt}</span>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+      updateHeaderStats();
+    }
+
+    // পরীক্ষা চলাকালীন শুধুমাত্র সিলেকশন দেখাবে (সঠিক/ভুল রঙ দেখাবে না)
+    function selectOption(qIdx, chosenIdx) {
+      if (examEnded) return;
+      answeredMap[qIdx] = chosenIdx;
+
+      for (let i = 0; i < 4; i++) {
+        const btn = document.getElementById(`opt-${qIdx}-${i}`);
+        const circle = document.getElementById(`opt-circle-${qIdx}-${i}`);
+        if (i === chosenIdx) {
+          btn.classList.remove('border-slate-200', 'hover:border-blue-400', 'hover:bg-slate-50');
+          btn.classList.add('border-blue-600', 'bg-blue-50', 'text-blue-950', 'font-bold');
+          circle.classList.remove('border-slate-400');
+          circle.classList.add('bg-blue-600', 'text-white', 'border-blue-600');
+        } else {
+          btn.classList.remove('border-blue-600', 'bg-blue-50', 'text-blue-950', 'font-bold');
+          btn.classList.add('border-slate-200', 'hover:border-blue-400', 'hover:bg-slate-50');
+          circle.classList.remove('bg-blue-600', 'text-white', 'border-blue-600');
+          circle.classList.add('border-slate-400');
+        }
+      }
+
+      const badge = document.getElementById(`q-badge-${qIdx}`);
+      badge.textContent = 'নির্বাচিত ✓';
+      badge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-blue-100 text-blue-800 shrink-0';
+
+      updateHeaderStats();
+    }
+
+    function startTimer() {
+      document.getElementById('timer-display').textContent = formatTime(remainingSeconds);
+      timerInterval = setInterval(() => {
+        if (examEnded) return;
+        remainingSeconds--;
+        const timerEl = document.getElementById('timer-display');
+        timerEl.textContent = formatTime(Math.max(0, remainingSeconds));
+        
+        if (remainingSeconds <= 60) {
+          timerEl.classList.remove('text-amber-400');
+          timerEl.classList.add('text-rose-400', 'animate-pulse');
+        }
+
+        if (remainingSeconds <= 0) {
+          finishExam('সময় শেষ! পরীক্ষা অটোমেটিক সাবমিট হয়েছে।');
+        }
+      }, 1000);
+    }
+
+    function finishExam(reasonText) {
+      if(examEnded)return;examEnded=true;clearInterval(timerInterval);
+      let correctCount=0,wrongCount=0;const attemptedCount=Object.keys(answeredMap).length,review=[];
+      questions.forEach((q,qIdx)=>{
+        const ci=q.correctIndex??0,chosen=answeredMap[qIdx],answered=chosen!==undefined,ok=answered&&chosen===ci;
+        if(answered){if(ok)correctCount++;else wrongCount++;}
+        review.push({question:q.stem,image:q.image||'',options:q.options,selectedIndex:answered?chosen:null,correctIndex:ci,status:!answered?'unanswered':(ok?'correct':'wrong')});
+        for(let i=0;i<4;i++){const btn=document.getElementById(`opt-${qIdx}-${i}`);if(btn){btn.disabled=true;btn.classList.remove('border-blue-600','bg-blue-50','text-blue-950','font-bold');btn.classList.add('border-slate-200','opacity-70');}}
+        const badge=document.getElementById(`q-badge-${qIdx}`);if(badge){badge.textContent='উত্তর জমা হয়েছে';badge.className='text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 shrink-0';}
+      });
+      const spent=Math.max(1,initialSeconds-Math.max(0,remainingSeconds)),timeTaken=formatTime(spent);
+      const uniqueCode='LQ-'+(window.crypto&&crypto.randomUUID?crypto.randomUUID().replace(/-/g,'').slice(0,12).toUpperCase():Math.random().toString(36).slice(2,14).toUpperCase());
+      const record={examName:"মডেল টেস্ট",subject:"রসায়ন",name:studentName,roll:studentRoll,correct:correctCount,wrong:wrongCount,total:questions.length,attempted:attemptedCount,timeTaken,uniqueCode,submittedAt:new Date().toISOString(),review};
+      try{const records=JSON.parse(localStorage.getItem(EXAM_STORAGE_KEY)||'{}');records[uniqueCode]=record;localStorage.setItem(EXAM_STORAGE_KEY,JSON.stringify(records));}catch(err){console.warn('Local result storage unavailable',err);}
+      document.getElementById('submit-exam-btn').classList.add('hidden');document.getElementById('vdf-result-panel').classList.remove('hidden');
+      document.getElementById('generated-unique-code').textContent=uniqueCode;
+      const vdfHost=document.getElementById('result-vdf');vdfHost.innerHTML='';
+      const vdfStatus=document.getElementById('vdf-download-status');vdfStatus.textContent='VDF-10 Auto Mode: ছবি তৈরি হচ্ছে...';
+      window.vdfGenerated=[];
+      createVdf10Images(new TextEncoder().encode(JSON.stringify(record)),uniqueCode).then(items=>{
+        window.vdfGenerated=items;
+        items.forEach((item,i)=>{const a=document.createElement('a');a.href=item.url;a.download=item.name;a.className='inline-flex m-1 px-3 py-2 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 text-xs font-bold';a.textContent='ছবি '+(i+1)+' / '+items.length+' ডাউনলোড';vdfHost.appendChild(a);});
+        vdfStatus.textContent='VDF-10 তৈরি হয়েছে: '+items.length+'টি JPG ছবি। সব ছবি ডাউনলোড করে একই সঙ্গে Decoder-এ আপলোড করুন।';
+        downloadResultVdf();
+      }).catch(err=>{console.error('VDF-10 generation failed',err);vdfStatus.textContent='VDF তৈরি করা যায়নি: '+(err.message||'অজানা সমস্যা');});
+
+      sendResultToGoogleSheet({name:studentName,roll:studentRoll,correct:correctCount,wrong:wrongCount,total:questions.length,attempted:attemptedCount,timeTaken,uniqueCode,examName:"মডেল টেস্ট",subject:"রসায়ন"});
+      window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'});
+    }
+    async function createVdf10Images(payload,uniqueCode){
+      if(payload.length>10000000)throw new Error('সর্বোচ্চ ১০ MB ডেটা সমর্থিত।');
+      const hash=await vdfHash(payload),packageBytes=crypto.getRandomValues(new Uint8Array(16));
+      const module=3,side=1600,grid=Math.floor(side/module),totalBits=grid*grid,header=VDF10.HEADER;
+      const shardSize=Math.floor((totalBits/8-header)/1024)*1024;
+      if(shardSize<1024)throw new Error('ইমেজ ক্যাপাসিটি অপর্যাপ্ত।');
+      const dataCount=Math.max(1,Math.ceil(payload.length/shardSize));if(dataCount>65535)throw new Error('Shard সংখ্যা সীমা অতিক্রম করেছে।');
+      const padded=new Uint8Array(dataCount*shardSize);padded.set(payload);
+      const shards=[];for(let i=0;i<dataCount;i++)shards.push(padded.slice(i*shardSize,(i+1)*shardSize));
+      // Single XOR recovery shard: যেকোনো একটি হারানো shard পুনর্গঠন করতে পারে।
+      const parity=new Uint8Array(shardSize);for(const sh of shards)for(let j=0;j<shardSize;j++)parity[j]^=sh[j];shards.push(parity);
+      const items=[];
+      for(let index=0;index<shards.length;index++){
+        const body=shards[index],bytes=new Uint8Array(header+body.length);bytes.set(VDF10.MAGIC,0);bytes[8]=(index>>>8)&255;bytes[9]=index&255;bytes[10]=(dataCount>>>8)&255;bytes[11]=dataCount&255;
+        vdfWriteU32(bytes,12,body.length);vdfWriteU32(bytes,16,payload.length);bytes.set(hash,20);bytes.set(packageBytes,52);vdfWriteU32(bytes,68,shardSize);bytes.set(body,header);
+        const canvas=document.createElement('canvas');canvas.width=side;canvas.height=side;const ctx=canvas.getContext('2d',{alpha:false});ctx.fillStyle='#fff';ctx.fillRect(0,0,side,side);
+        const image=ctx.createImageData(side,side);for(let k=0;k<image.data.length;k+=4){image.data[k]=image.data[k+1]=image.data[k+2]=255;image.data[k+3]=255;}
+        // Finder frame: thick black border and asymmetric corner markers for orientation.
+        const setCell=(x,y,v)=>{const c=v?0:255;for(let yy=0;yy<module;yy++)for(let xx=0;xx<module;xx++){const q=((y*module+yy)*side+(x*module+xx))*4;image.data[q]=image.data[q+1]=image.data[q+2]=c;}};
+        for(let x=0;x<grid;x++){setCell(x,0,1);setCell(x,grid-1,1);}for(let y=0;y<grid;y++){setCell(0,y,1);setCell(grid-1,y,1);}
+        // Header + payload bits placed row-major, with repeated marker bits at start.
+        const stream=bytes;
+        let bit=0;for(let y=2;y<grid-2&&bit<stream.length*8;y++)for(let x=2;x<grid-2&&bit<stream.length*8;x++){
+          const v=(stream[bit>>3]>>(7-(bit&7)))&1;setCell(x,y,v);bit++;
+        }
+        if(bit<stream.length*8)throw new Error('Shard image capacity overflow');ctx.putImageData(image,0,0);
+        const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.96));if(!blob)throw new Error('JPG তৈরি ব্যর্থ');
+        items.push({blob,url:URL.createObjectURL(blob),name:'VDF10_'+uniqueCode+'_part_'+String(index+1).padStart(3,'0')+'_of_'+String(shards.length).padStart(3,'0')+'.jpg'});
+      }
+      return items;
+    }
+    function downloadResultVdf(){
+      const items=window.vdfGenerated||[];const status=document.getElementById('vdf-download-status');
+      if(!items.length){if(status)status.textContent='VDF ছবি এখনো তৈরি হয়নি।';return;}
+      items.forEach((item,i)=>{setTimeout(()=>{const a=document.createElement('a');a.href=item.url;a.download=item.name;document.body.appendChild(a);a.click();a.remove();},i*180);});
+      if(status)status.textContent=items.length+'টি JPG ডাউনলোড শুরু হয়েছে। ব্রাউজার একাধিক ডাউনলোডের অনুমতি চাইতে পারে।';
+    }
+    function checkUniqueCode(){
+      const code=document.getElementById('lookup-unique-code').value.trim().toUpperCase(),box=document.getElementById('lookup-result');box.classList.remove('hidden');
+      if(!code){box.innerHTML='<p class="text-sm text-rose-600 font-semibold">ইউনিক কোড লিখুন।</p>';return;}
+      let records={};try{records=JSON.parse(localStorage.getItem(EXAM_STORAGE_KEY)||'{}');}catch(_){}const r=records[code];
+      if(!r){box.innerHTML='<p class="text-sm text-rose-600 font-semibold">এই ব্রাউজারে কোডটি পাওয়া যায়নি। যে ব্রাউজারে পরীক্ষা জমা দিয়েছেন, সেখানেই কোড চেক করুন।</p>';return;}
+      const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+      const labels=['ক','খ','গ','ঘ'];
+      const cards=r.review.map((it,i)=>{
+        const correctIndex=Number(it.correctIndex??0),selected=it.selectedIndex===null?null:Number(it.selectedIndex);
+        const options=(it.options||[]).map((opt,j)=>{
+          const isCorrect=j===correctIndex,isPicked=selected===j;
+          const cls=isCorrect?'border-emerald-500 bg-emerald-50 text-emerald-900':(isPicked?'border-rose-500 bg-rose-50 text-rose-900':'border-slate-200 bg-white text-slate-700');
+          const tag=isCorrect?'<strong class="ml-auto text-emerald-700 text-xs">সঠিক উত্তর ✓</strong>':(isPicked?'<strong class="ml-auto text-rose-700 text-xs">আপনার উত্তর ✕</strong>':'');
+          return `<div class="flex items-center gap-2.5 rounded-xl border-2 px-3 py-3 text-sm ${cls}"><span class="w-6 h-6 rounded-full border flex items-center justify-center text-xs font-bold shrink-0">${labels[j]||''}</span><span class="flex-1">${esc(opt)}</span>${tag}</div>`;
+        }).join('');
+        const ok=it.status==='correct';
+        return `<article class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm"><div class="flex items-start justify-between gap-2 mb-3"><p class="font-bold text-base sm:text-lg text-slate-900"><span class="text-emerald-700">${toBn(i+1)}।</span> ${esc(it.question)}</p><span class="shrink-0 text-xs font-bold px-2.5 py-1 rounded-full ${ok?'bg-emerald-100 text-emerald-800': 'bg-rose-100 text-rose-800'}">${ok?'সঠিক':'ভুল / উত্তরহীন'}</span></div>${it.image?`<div class="my-3"><img src="${esc(it.image)}" class="max-h-56 rounded-xl border border-slate-200 object-contain" /></div>`:''}<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-3">${options}</div>${selected===null?'<p class="mt-3 text-xs font-semibold text-amber-700">এই প্রশ্নের উত্তর দেওয়া হয়নি।</p>':''}</article>`;
+      }).join('');
+      box.innerHTML=`<div class="text-left space-y-4"><div class="bg-slate-900 text-white rounded-2xl p-4"><p class="font-bold text-base">${esc(r.name)} • রোল ${esc(r.roll)}</p><p class="text-xs text-slate-300 mt-1">${esc(r.examName||'')} • ${esc(r.subject||'')}</p><div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4 text-sm"><p class="text-emerald-300">সঠিক <strong class="block text-xl">${toBn(r.correct)}</strong></p><p class="text-rose-300">ভুল <strong class="block text-xl">${toBn(r.wrong)}</strong></p><p class="text-slate-200">সময় <strong class="block text-lg">${esc(r.timeTaken)}</strong></p><p class="text-slate-200">মোট প্রশ্ন <strong class="block text-xl">${toBn(r.total)}</strong></p></div><p class="text-xs text-slate-300 mt-3">ইউনিক কোড: ${esc(r.uniqueCode)}</p></div><div class="flex items-center justify-between gap-2"><h3 class="font-bold text-base text-slate-900">সম্পূর্ণ প্রশ্নপত্র রিভিউ</h3><span class="text-xs text-slate-500">সব প্রশ্ন ও অপশন</span></div>${cards}</div>`;
+    }
+    function sendResultToGoogleSheet(payload){
+      fetch(GOOGLE_SCRIPT_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}).catch(err=>console.warn('Google Sheet sync failed',err));
+    }
+  </script>
+</body>
+</html>
